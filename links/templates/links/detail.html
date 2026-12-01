@@ -1,0 +1,33 @@
+{% extends "links/base.html" %}
+{% block title %}{{ link.slug }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'dashboard' %}">Back</a></p>
+<h2>{{ request.get_host }}/{{ link.slug }}</h2>
+<p>Goes to: {{ link.original_url }}</p>
+<p>Total clicks: {{ stats.total_clicks }}</p>
+{% if link.expires_at %}<p>Expires: {{ link.expires_at }}</p>{% endif %}
+
+<h3>Clicks per day</h3>
+{% if stats.clicks_per_day %}
+<table>
+  <tr><th>Date</th><th>Clicks</th></tr>
+  {% for row in stats.clicks_per_day %}
+  <tr><td>{{ row.day }}</td><td>{{ row.count }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No clicks yet.</p>
+{% endif %}
+
+<h3>Top referrers</h3>
+{% if stats.top_referrers %}
+<table>
+  <tr><th>Referrer</th><th>Clicks</th></tr>
+  {% for row in stats.top_referrers %}
+  <tr><td>{{ row.referrer }}</td><td>{{ row.count }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>None yet.</p>
+{% endif %}
+{% endblock %}

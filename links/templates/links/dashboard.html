@@ -1,0 +1,25 @@
+{% extends "links/base.html" %}
+{% block content %}
+<h2>Create a short link</h2>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Shorten</button>
+</form>
+
+<h2>Your links</h2>
+{% if links %}
+<table>
+  <tr><th>Short link</th><th>Destination</th><th>Clicks</th></tr>
+  {% for link in links %}
+  <tr>
+    <td><a href="/{{ link.slug }}/">{{ request.get_host }}/{{ link.slug }}</a></td>
+    <td>{{ link.original_url|truncatechars:50 }}</td>
+    <td><a href="{% url 'link_detail' link.pk %}">{{ link.click_count }}</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No links yet.</p>
+{% endif %}
+{% endblock %}

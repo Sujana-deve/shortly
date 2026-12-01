@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Shortly{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    nav a { font-weight: 700; text-decoration: none; color: #222; }
+    input { padding: .5rem; width: 100%; box-sizing: border-box; margin: .25rem 0 .75rem; }
+    button { padding: .5rem 1rem; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+    th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #ddd; word-break: break-all; }
+    .errorlist { color: #b00020; padding-left: 1rem; }
+    form.inline { display: inline; }
+    form.inline input { width: auto; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="{% url 'dashboard' %}">Shortly</a>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'logout' %}" class="inline">
+      {% csrf_token %}
+      <span>{{ user.username }}</span>
+      <button type="submit">Log out</button>
+    </form>
+    {% endif %}
+  </nav>
+  {% block content %}{% endblock %}
+</body>
+</html>

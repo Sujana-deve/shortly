@@ -1,34 +1,36 @@
-from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 from rest_framework import serializers
-from rest_framework.validators import UniqueValidator 
+from rest_framework.validators import UniqueValidator
 
 from .models import Link
+
 User = get_user_model()
-RESERVED_SLUGS = {'admin', 'api' , 'static'}
+RESERVED_SLUGS = {"admin", "api", "api-auth", "accounts", "link", "static"}
+
 
 class RegisterSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(
         validators=[UniqueValidator(queryset=User.objects.all())]
     )
-    password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
+    password = serializers.CharField(write_only=True)
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'password')
+        fields = ["id", "username", "email", "password"]
 
-        def validate(Self,attrs):
-            user = User(username = attrs["username"], email = attrs["email"])
-            try:
-                validate_password(attrs["password"],user)
-            except DjangoValidationError as e:
-                raise serializers.ValidationError({"password" : list(e.messages)})
-            return attrs
-        def create(self,validated_data):
-            return User.objects.create_user(**validated_data)
+    def validate(self, attrs):
+        user = User(username=attrs["username"], email=attrs["email"])
+        try:
+            validate_password(attrs["password"], user)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError({"password": list(e.messages)})
+        return attrs
 
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)
 
 
 class LinkSerializer(serializers.ModelSerializer):
@@ -38,15 +40,15 @@ class LinkSerializer(serializers.ModelSerializer):
     class Meta:
         model = Link
         fields = [
-            'id',
-            'original_url',
-            'slug',
-            'short_url',
-            'expires_at',
-            'click_count',
-            'created_at',
+            "id",
+            "original_url",
+            "slug",
+            "short_url",
+            "expires_at",
+            "click_count",
+            "created_at",
         ]
-        read_only_fields = ['created_at']
+        read_only_fields = ["created_at"]
 
     def get_short_url(self, obj):
         return self.context["request"].build_absolute_uri(f"/{obj.slug}/")
