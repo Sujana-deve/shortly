@@ -8,11 +8,13 @@ from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from rest_framework import permissions, viewsets
+from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.decorators import action
 from rest_framework.generics import CreateAPIView
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
-from .models import Click, Link
+from .models import MAX_LINKS_PER_USER, Click, Link, has_link_quota
 from .serializers import RESERVED_SLUGS, LinkSerializer, RegisterSerializer
 
 
@@ -44,6 +46,13 @@ def link_stats(link):
 class RegisterView(CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "register"
+
+
+class TokenView(ObtainAuthToken):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "token"
 
 
 class LinkViewSet(viewsets.ModelViewSet):
@@ -109,10 +118,12 @@ class LinkForm(forms.ModelForm):
 def dashboard(request):
     form = LinkForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        link = form.save(commit=False)
-        link.owner = request.user
-        link.save()
-        return redirect("dashboard")
+        if has_link_quota(request.user):
+            link = form.save(commit=False)
+            link.owner = request.user
+            link.save()
+            return redirect("dashboard")
+        form.add_error(None, f"Link limit reached ({MAX_LINKS_PER_USER}).")
     links = Link.objects.filter(owner=request.user).annotate(
         click_count=Count("clicks")
     )

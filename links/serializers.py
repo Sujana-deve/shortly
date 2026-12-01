@@ -5,7 +5,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
-from .models import Link
+from .models import MAX_LINKS_PER_USER, Link, has_link_quota
 
 User = get_user_model()
 RESERVED_SLUGS = {"admin", "api", "api-auth", "accounts", "link", "static"}
@@ -55,6 +55,13 @@ class LinkSerializer(serializers.ModelSerializer):
 
     def get_click_count(self, obj):
         return getattr(obj, "click_count", 0)
+
+    def validate(self, attrs):
+        if self.instance is None and not has_link_quota(self.context["request"].user):
+            raise serializers.ValidationError(
+                f"Link limit reached ({MAX_LINKS_PER_USER})."
+            )
+        return attrs
 
     def validate_original_url(self, value):
         if not value.lower().startswith(("http://", "https://")):
