@@ -2,9 +2,6 @@
 
 A URL shortener with click analytics. Create short links, share them, and see how many people clicked, when, and from where.
 
-**Live demo:** <add your Render URL here after deploy>
-(The free tier sleeps when idle. The first load can take up to a minute.)
-
 ## Features
 
 - Short links with a random 6-character slug or a custom one
@@ -18,7 +15,7 @@ A URL shortener with click analytics. Create short links, share them, and see ho
 
 ## Tech stack
 
-Python 3.13, Django 6.1, Django REST Framework, SQLite in development, PostgreSQL in production, Django templates.
+Python 3.13, Django 6.1, Django REST Framework, SQLite, Django templates.
 
 ## API
 
@@ -36,6 +33,8 @@ Public redirect: `GET /<slug>/` returns a 302 to the original URL.
 
 ### Example
 
+The examples use bash. On Windows, run them in Git Bash.
+
 ```bash
 BASE=http://127.0.0.1:8000
 
@@ -51,6 +50,15 @@ curl -X POST $BASE/api/links/ -H "Authorization: Token <token>" \
 
 curl $BASE/api/links/1/analytics/ -H "Authorization: Token <token>"
 ```
+
+## Web UI
+
+| Path | Page |
+|---|---|
+| `/` | Dashboard: create links and see your list with click counts |
+| `/link/<id>/` | Analytics for one link |
+| `/accounts/signup/` | Sign up |
+| `/accounts/login/` | Log in |
 
 ## Run locally
 
@@ -81,6 +89,7 @@ Covers auth, validation, ownership isolation, the link cap, redirects, expiry, a
 - **302, not 301.** Browsers cache a 301 permanently, so repeat visits would skip the server and never be counted.
 - **410 for expired links.** The link existed and is gone, which is more accurate than 404.
 - **Aggregation in the database.** Click counts and daily totals use `annotate` and `GROUP BY`, not Python loops. An index on `(link, clicked_at)` keeps analytics fast.
+- **Explicit ordering on annotated queries.** Django ignores `Meta.ordering` when a query aggregates, so list views call `order_by` to keep pagination stable.
 - **Ownership by queryset.** Other users' links return 404, so their existence isn't leaked.
 - **Server-set owner.** `owner` is not a serializer field, so clients cannot assign it.
 - **Scoped throttling.** Strict limits on register and token endpoints, general limits elsewhere.
