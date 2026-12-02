@@ -59,8 +59,10 @@ class LinkViewSet(viewsets.ModelViewSet):
     serializer_class = LinkSerializer
 
     def get_queryset(self):
-        return Link.objects.filter(owner=self.request.user).annotate(
-            click_count=Count("clicks")
+        return (
+            Link.objects.filter(owner=self.request.user)
+            .annotate(click_count=Count("clicks"))
+            .order_by("-created_at")
         )
 
     def perform_create(self, serializer):
@@ -124,8 +126,10 @@ def dashboard(request):
             link.save()
             return redirect("dashboard")
         form.add_error(None, f"Link limit reached ({MAX_LINKS_PER_USER}).")
-    links = Link.objects.filter(owner=request.user).annotate(
-        click_count=Count("clicks")
+    links = (
+        Link.objects.filter(owner=request.user)
+        .annotate(click_count=Count("clicks"))
+        .order_by("-created_at")
     )
     return render(request, "links/dashboard.html", {"form": form, "links": links})
 
